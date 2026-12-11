@@ -1,5 +1,2 @@
-/src/program1
-/src/program2
-/src/libimpl*.so
-/src/libimpl*.dylib
+/manager
 /.vscode/

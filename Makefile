@@ -1,36 +1,22 @@
-CXXFLAGS = -std=c++17 -Wall -Wextra -Wpedantic -O2
+CXXFLAGS ?= -std=c++17 -Wall -Wextra -Wpedantic -O2
 
 ifeq ($(shell uname -s),Darwin)
-LIB_EXT = dylib
-LIB_FLAGS = -dynamiclib -Wl,-install_name,@rpath/$@
-RPATH = -Wl,-rpath,@loader_path
-DL_LIBS =
-else
-LIB_EXT = so
-LIB_FLAGS = -shared
-RPATH = -Wl,-rpath,'$$ORIGIN'
-DL_LIBS = -ldl
+ZMQ_PREFIX ?= $(shell brew --prefix zeromq 2>/dev/null)
+ifneq ($(ZMQ_PREFIX),)
+ZMQ_CFLAGS ?= -I$(ZMQ_PREFIX)/include
+ZMQ_LIBS ?= -L$(ZMQ_PREFIX)/lib -lzmq
 endif
+endif
+ZMQ_LIBS ?= -lzmq
 
-LIBRARIES = libimpl1.$(LIB_EXT) libimpl2.$(LIB_EXT)
+.PHONY: all lab6 clean
 
-.PHONY: all lab5 clean
+all: lab6
 
-all: lab5
+lab6: manager
 
-lab5: $(LIBRARIES) program1 program2
-
-libimpl1.$(LIB_EXT): impl1.cpp contracts.hpp
-	$(CXX) $(CXXFLAGS) -fPIC $(LIB_FLAGS) $< -o $@
-
-libimpl2.$(LIB_EXT): impl2.cpp contracts.hpp
-	$(CXX) $(CXXFLAGS) -fPIC $(LIB_FLAGS) $< -o $@
-
-program1: program1.cpp commands.hpp contracts.hpp libimpl1.$(LIB_EXT)
-	$(CXX) $(CXXFLAGS) $< -L. -limpl1 $(RPATH) -o $@
-
-program2: program2.cpp commands.hpp contracts.hpp | $(LIBRARIES)
-	$(CXX) $(CXXFLAGS) -DLIB_EXT='"$(LIB_EXT)"' $< $(DL_LIBS) -o $@
+manager: src/manager.cpp src/worker.hpp src/transport.hpp
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(ZMQ_CFLAGS) -pthread $< $(LDFLAGS) $(ZMQ_LIBS) -o $@
 
 clean:
-	rm -f program1 program2 libimpl1.so libimpl2.so libimpl1.dylib libimpl2.dylib
+	rm -f manager
